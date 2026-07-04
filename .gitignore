@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# local env
+.env
+.env.local
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# personal prep notes and the brief itself - not for the repo
+prep/
+Project.md
+project.md
+
+# agent config
+.claude/

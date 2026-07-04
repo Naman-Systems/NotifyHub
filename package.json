@@ -1,0 +1,33 @@
+{
+  "name": "notifyhub",
+  "version": "0.1.0",
+  "description": "Notification fan-out service over RabbitMQ with retries and a dead-letter queue.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "api": "tsx src/api/server.ts",
+    "consumer:email": "tsx src/channels/emailConsumer.ts",
+    "consumer:sms": "tsx src/channels/smsConsumer.ts",
+    "consumer:push": "tsx src/channels/pushConsumer.ts",
+    "consumers": "concurrently -n email,sms,push -c green,cyan,magenta \"npm:consumer:email\" \"npm:consumer:sms\" \"npm:consumer:push\"",
+    "start:all": "concurrently -n api,email,sms,push -c yellow,green,cyan,magenta \"npm:api\" \"npm:consumer:email\" \"npm:consumer:sms\" \"npm:consumer:push\"",
+    "dlq": "tsx src/cli.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.4"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.5",
+    "@types/node": "^20.14.0",
+    "concurrently": "^8.2.2",
+    "tsx": "^4.16.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
