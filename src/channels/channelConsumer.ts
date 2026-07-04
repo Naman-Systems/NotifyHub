@@ -2,6 +2,7 @@ import { config, type Channel } from "../config.js";
 import { connect } from "../broker/connection.js";
 import { deadLetter, scheduleRetry } from "../broker/publisher.js";
 import { workQueue } from "../broker/topology.js";
+import { createIdempotencyStore, dedupeKey } from "../idempotency/store.js";
 import { createLogger } from "../logger.js";
 import { backoff, shouldDeadLetter } from "../retry/backoff.js";
 import type { NotificationEvent } from "../types.js";
@@ -13,6 +14,7 @@ import { mockDeliver } from "./mockChannel.js";
 // is wired up in the next step).
 export async function startConsumer(channel: Channel) {
   const log = createLogger(channel);
+  const seen = createIdempotencyStore();
   const broker = await connect();
   const ch = broker.channel;
 
@@ -23,6 +25,13 @@ export async function startConsumer(channel: Channel) {
   await ch.consume(queue, async (msg) => {
     if (!msg) return;
     const event = JSON.parse(msg.content.toString()) as NotificationEvent;
+    const key = dedupeKey(event.id, channel);
+
+    if (!seen.reserve(key)) {
+      log.info("duplicate, already handled - skipping", { id: event.id });
+      ch.ack(msg);
+      return;
+    }
 
     try {
       await mockDeliver(channel, event);
@@ -30,6 +39,7 @@ export async function startConsumer(channel: Channel) {
       ch.ack(msg);
     } catch (err) {
       const reason = (err as Error).message;
+      seen.release(key);
 
       if (shouldDeadLetter(event.attempt, config.maxAttempts)) {
         deadLetter(ch, event, reason);
