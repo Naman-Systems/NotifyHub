@@ -4,7 +4,7 @@ import type { Channel as AmqpChannel } from "amqplib";
 
 import type { Channel } from "../config.js";
 import type { NotificationEvent } from "../types.js";
-import { WORK_EXCHANGE } from "./topology.js";
+import { retryQueue, WORK_EXCHANGE } from "./topology.js";
 
 interface PublishInput {
   recipient: string;
@@ -35,4 +35,29 @@ export function publishNotification(
   });
 
   return event;
+}
+
+// Parks a failed event on its channel's retry queue with a per-message TTL. When
+// the TTL expires the broker dead-letters it back onto the work queue, so the
+// delay happens entirely inside RabbitMQ rather than by holding the consumer.
+export function scheduleRetry(
+  ch: AmqpChannel,
+  event: NotificationEvent,
+  delayMs: number,
+  error: string,
+): NotificationEvent {
+  const next: NotificationEvent = {
+    ...event,
+    attempt: event.attempt + 1,
+    lastError: error,
+  };
+
+  ch.sendToQueue(retryQueue(event.channel), Buffer.from(JSON.stringify(next)), {
+    contentType: "application/json",
+    persistent: true,
+    messageId: next.id,
+    expiration: String(delayMs),
+  });
+
+  return next;
 }

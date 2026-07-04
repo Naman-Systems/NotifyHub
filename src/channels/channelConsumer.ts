@@ -1,13 +1,16 @@
-import type { Channel } from "../config.js";
+import { config, type Channel } from "../config.js";
 import { connect } from "../broker/connection.js";
+import { scheduleRetry } from "../broker/publisher.js";
 import { workQueue } from "../broker/topology.js";
 import { createLogger } from "../logger.js";
+import { backoff, shouldDeadLetter } from "../retry/backoff.js";
 import type { NotificationEvent } from "../types.js";
 import { mockDeliver } from "./mockChannel.js";
 
 // Subscribes a single channel to its work queue and attempts delivery for every
-// message. Happy path for now: acknowledge on success, drop on failure. The
-// retry and dead-letter handling arrives in later steps.
+// message. On failure the event either goes back onto the retry queue with a
+// backoff delay or, once it is out of attempts, is dropped (dead-letter routing
+// is wired up in the next step).
 export async function startConsumer(channel: Channel) {
   const log = createLogger(channel);
   const broker = await connect();
@@ -26,8 +29,26 @@ export async function startConsumer(channel: Channel) {
       log.info("delivered", { id: event.id, attempt: event.attempt });
       ch.ack(msg);
     } catch (err) {
-      log.error("delivery failed", { id: event.id, error: (err as Error).message });
-      ch.nack(msg, false, false);
+      const reason = (err as Error).message;
+
+      if (shouldDeadLetter(event.attempt, config.maxAttempts)) {
+        log.error("out of attempts, dropping", {
+          id: event.id,
+          attempt: event.attempt,
+          error: reason,
+        });
+        ch.ack(msg);
+      } else {
+        const delayMs = backoff(event.attempt);
+        scheduleRetry(ch, event, delayMs, reason);
+        log.warn("delivery failed, retry scheduled", {
+          id: event.id,
+          attempt: event.attempt,
+          delayMs,
+          error: reason,
+        });
+        ch.ack(msg);
+      }
     }
   });
 
