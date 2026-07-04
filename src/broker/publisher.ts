@@ -4,7 +4,7 @@ import type { Channel as AmqpChannel } from "amqplib";
 
 import type { Channel } from "../config.js";
 import type { NotificationEvent } from "../types.js";
-import { retryQueue, WORK_EXCHANGE } from "./topology.js";
+import { DLX_EXCHANGE, retryQueue, WORK_EXCHANGE } from "./topology.js";
 
 interface PublishInput {
   recipient: string;
@@ -60,4 +60,27 @@ export function scheduleRetry(
   });
 
   return next;
+}
+
+// Sends an event that has exhausted its retries to the dead-letter exchange,
+// which routes it to the channel's DLQ. The failure reason and final attempt
+// count travel with it so the DLQ inspector can show why it ended up there.
+export function deadLetter(
+  ch: AmqpChannel,
+  event: NotificationEvent,
+  error: string,
+): NotificationEvent {
+  const dead: NotificationEvent = { ...event, lastError: error };
+
+  ch.publish(DLX_EXCHANGE, dead.channel, Buffer.from(JSON.stringify(dead)), {
+    contentType: "application/json",
+    persistent: true,
+    messageId: dead.id,
+    headers: {
+      "x-failure-reason": error,
+      "x-attempts": dead.attempt,
+    },
+  });
+
+  return dead;
 }

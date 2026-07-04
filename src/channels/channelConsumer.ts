@@ -1,6 +1,6 @@
 import { config, type Channel } from "../config.js";
 import { connect } from "../broker/connection.js";
-import { scheduleRetry } from "../broker/publisher.js";
+import { deadLetter, scheduleRetry } from "../broker/publisher.js";
 import { workQueue } from "../broker/topology.js";
 import { createLogger } from "../logger.js";
 import { backoff, shouldDeadLetter } from "../retry/backoff.js";
@@ -32,7 +32,8 @@ export async function startConsumer(channel: Channel) {
       const reason = (err as Error).message;
 
       if (shouldDeadLetter(event.attempt, config.maxAttempts)) {
-        log.error("out of attempts, dropping", {
+        deadLetter(ch, event, reason);
+        log.error("out of attempts, sent to DLQ", {
           id: event.id,
           attempt: event.attempt,
           error: reason,
