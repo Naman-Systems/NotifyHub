@@ -1,6 +1,6 @@
 {
   "name": "notifyhub",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Notification fan-out service over RabbitMQ with retries and a dead-letter queue.",
   "type": "module",
   "engines": {
