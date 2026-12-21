@@ -3,11 +3,11 @@ services:
     image: rabbitmq:3.13-management
     container_name: notifyhub-rabbitmq
     ports:
-      - "5672:5672"   # AMQP
-      - "15672:15672" # management UI (guest / guest)
+      - "${RABBITMQ_AMQP_PORT:-5673}:5672"   # AMQP
+      - "${RABBITMQ_MGMT_PORT:-15673}:15672" # management UI
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s

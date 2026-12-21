@@ -30,7 +30,7 @@ cp .env.example .env
 
 | Variable                   | Default                              | Meaning                                   |
 |----------------------------|--------------------------------------|-------------------------------------------|
-| `AMQP_URL`                 | `amqp://guest:guest@localhost:5672`  | Broker connection string                  |
+| `AMQP_URL`                 | `amqp://guest:guest@localhost:5673`  | Broker connection string                  |
 | `PORT`                     | `3000`                               | API port                                  |
 | `MAX_ATTEMPTS`             | `3`                                  | Delivery tries before a message is dead-lettered |
 | `EMAIL_FAILURE_RATE`       | `0.2`                                | Chance an email mock delivery fails (0..1) |
@@ -50,7 +50,7 @@ Wait a few seconds for it to report healthy:
 docker compose ps
 ```
 
-The management UI is at http://localhost:15672 (log in with `guest` / `guest`)
+The management UI is at http://localhost:15673 (log in with `guest` / `guest`)
 if you want to watch queues fill and drain.
 
 ## 4. Run the services

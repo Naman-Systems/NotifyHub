@@ -115,7 +115,7 @@ EMAIL_FAILURE_RATE=1 npm run consumer:email   # then POST an email notification
 npm run dlq                                    # see what landed in the DLQ
 ```
 
-The RabbitMQ management UI is at http://localhost:15672 (guest / guest).
+The RabbitMQ management UI is at http://localhost:15673 (guest / guest).
 
 ## Endpoints
 

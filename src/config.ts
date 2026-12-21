@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 export const CHANNELS = ["email", "sms", "push"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -28,7 +30,7 @@ function channelConfig(channel: Channel): ChannelConfig {
 }
 
 export const config = {
-  amqpUrl: process.env.AMQP_URL ?? "amqp://guest:guest@localhost:5672",
+  amqpUrl: process.env.AMQP_URL ?? "amqp://guest:guest@localhost:5673",
   port: num("PORT", 3000),
   maxAttempts: num("MAX_ATTEMPTS", 3),
   channels: Object.fromEntries(
